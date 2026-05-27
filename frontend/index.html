@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>x402 Paywall — API Demo</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #c9d1d9;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --red: #f85149;
+      --orange: #d2991d;
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container { max-width: 800px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    header { text-align: center; margin-bottom: 2.5rem; }
+    header h1 { font-size: 1.8rem; margin-bottom: 0.25rem; }
+    header p { color: var(--text-muted); font-size: 0.95rem; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .endpoint-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+    @media (max-width: 600px) {
+      .endpoint-grid { grid-template-columns: 1fr; }
+    }
+
+    .endpoint-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.25rem;
+      padding: 0.75rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: border-color 0.15s, background 0.15s;
+      text-align: left;
+      width: 100%;
+    }
+    .endpoint-btn:hover { border-color: var(--accent); background: #1c2333; }
+    .endpoint-btn .path { font-weight: 600; color: var(--accent); font-family: monospace; }
+    .endpoint-btn .price { font-size: 0.8rem; color: var(--text-muted); }
+
+    .response-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      min-height: 80px;
+      max-height: 350px;
+      overflow-y: auto;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin-top: 0.75rem;
+    }
+    .response-box.pending { color: var(--orange); }
+    .response-box.success { color: var(--green); }
+    .response-box.error   { color: var(--red); }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 2em;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-200 { background: #1a3d1a; color: var(--green); }
+    .badge-402 { background: #3d1a1a; color: var(--red); }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.35rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-row span:first-child { color: var(--text-muted); }
+
+    .note {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: #1a2332;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .note code {
+      background: #2d3644;
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <h1>x402 Paywall</h1>
+      <p>Interactive demo — make nanopayments in USDC for API access</p>
+    </header>
+
+    <!-- API Endpoints -->
+    <div class="card">
+      <h2>🔗 API Endpoints</h2>
+      <p style="color:var(--text-muted);margin-bottom:1rem;font-size:0.9rem">
+        Click an endpoint to call it. First call returns 402; add a proof header to get 200.
+      </p>
+      <div class="endpoint-grid">
+        <button class="endpoint-btn" data-endpoint="/api/data">
+          <span class="path">GET /api/data</span>
+          <span class="price">💲 5¢ USDC</span>
+        </button>
+        <button class="endpoint-btn" data-endpoint="/api/premium">
+          <span class="path">GET /api/premium</span>
+          <span class="price">💲 25¢ USDC</span>
+        </button>
+        <button class="endpoint-btn" data-endpoint="/">
+          <span class="path">GET /</span>
+          <span class="price">🆓 Free (unprotected)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Proof Input -->
+    <div class="card">
+      <h2>🧾 Payment Proof</h2>
+      <p style="color:var(--text-muted);margin-bottom:0.5rem;font-size:0.9rem">
+        After receiving a 402 challenge, the client pays USDC and obtains a proof.
+        For local testing with the mock verifier, use <code>x402-mock-{cents}</code>.
+      </p>
+      <input
+        id="proofInput"
+        type="text"
+        placeholder="X-Payment-Proof header value (e.g., x402-mock-5)"
+        style="width:100%;padding:0.6rem 0.75rem;background:var(--bg);border:1px solid var(--border);
+               border-radius:var(--radius);color:var(--text);font-family:monospace;font-size:0.85rem;"
+      />
+    </div>
+
+    <!-- Response -->
+    <div class="card">
+      <h2>📬 Response</h2>
+      <div style="margin-bottom:0.5rem;">
+        <span id="statusBadge" style="display:none;"></span>
+        <span id="responseTime" style="float:right;color:var(--text-muted);font-size:0.8rem;"></span>
+      </div>
+      <div id="responseOutput" class="response-box">Click an endpoint above to get started.</div>
+    </div>
+
+    <!-- How It Works -->
+    <div class="note">
+      <strong>How it works:</strong> The server intercepts every request to <code>/api/*</code>.
+      Without a valid <code>X-Payment-Proof</code> header, it returns HTTP 402 with a payment
+      challenge. The client pays the specified amount in USDC (via Circle nanopayments), gets
+      a cryptographic proof, and retries with the proof header to access the protected data.
+    </div>
+
+  </div>
+
+  <script>
+    const BASE_URL = 'http://localhost:3000';
+
+    const responseBox = document.getElementById('responseOutput');
+    const statusBadge = document.getElementById('statusBadge');
+    const responseTime = document.getElementById('responseTime');
+    const proofInput = document.getElementById('proofInput');
+
+    document.querySelectorAll('.endpoint-btn').forEach(btn => {
+      btn.addEventListener('click', () => callEndpoint(btn.dataset.endpoint));
+    });
+
+    async function callEndpoint(endpoint) {
+      responseBox.textContent = '⏳ Requesting...';
+      responseBox.className = 'response-box pending';
+      statusBadge.style.display = 'none';
+      responseTime.textContent = '';
+
+      const headers = {};
+      const proof = proofInput.value.trim();
+      if (proof) {
+        headers['X-Payment-Proof'] = proof;
+      }
+
+      const started = performance.now();
+      try {
+        const res = await fetch(`${BASE_URL}${endpoint}`, { headers });
+        const elapsed = (performance.now() - started).toFixed(0);
+        const json = await res.json();
+
+        responseBox.textContent = JSON.stringify(json, null, 2);
+        responseBox.className = res.ok ? 'response-box success' : 'response-box error';
+        responseTime.textContent = `${elapsed}ms`;
+
+        statusBadge.style.display = 'inline-block';
+        statusBadge.textContent = res.status;
+        statusBadge.className = res.ok ? 'badge badge-200' : 'badge badge-402';
+
+        // Auto-fill proof if server returns a mock challenge
+        if (!res.ok && json.payment?.amount) {
+          const mockProof = `x402-mock-${json.payment.amount}`;
+          if (!proofInput.value) {
+            proofInput.value = mockProof;
+            proofInput.style.borderColor = 'var(--green)';
+            setTimeout(() => { proofInput.style.borderColor = ''; }, 2000);
+          }
+        }
+      } catch (err) {
+        responseBox.textContent = `Connection error: ${err.message}\n\nMake sure the server is running on ${BASE_URL}`;
+        responseBox.className = 'response-box error';
+        responseTime.textContent = '—';
+      }
+    }
+  </script>
+</body>
+</html>

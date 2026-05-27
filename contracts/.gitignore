@@ -1,0 +1,6 @@
+# Foundry build artifacts
+out/
+cache/
+broadcast/
+
+# Forge-std is a git submodule, tracked by the parent repo

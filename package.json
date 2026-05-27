@@ -5,14 +5,34 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --watch src/index.js"
+    "dev": "node --watch src/index.js",
+    "test": "jest"
   },
-  "keywords": ["x402", "paywall", "middleware", "express", "circle", "usdc", "nanopayments"],
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/__tests__/**/*.test.js"
+    ]
+  },
+  "keywords": [
+    "x402",
+    "paywall",
+    "middleware",
+    "express",
+    "circle",
+    "usdc",
+    "nanopayments"
+  ],
   "author": "duongthuhaky",
   "license": "MIT",
   "dependencies": {
-    "@circle-fin/x402-batching": "^1.0.0",
     "dotenv": "^16.4.5",
     "express": "^4.21.0"
+  },
+  "optionalDependencies": {
+    "@circle-fin/x402-batching": "^1.0.0"
+  },
+  "devDependencies": {
+    "jest": "^30.4.2"
   }
 }
