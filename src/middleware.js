@@ -1,17 +1,17 @@
 /**
- * x402 Paywall Middleware
+ * x402 Paywall Middleware — ArcSub v2
  *
- * Intercepts HTTP requests and enforces x402 nanopayment:
- *   - If a valid x402 payment proof header is present, accept and forward.
- *   - Otherwise, return 402 Payment Required with a payment challenge.
+ * Intercepts HTTP requests and enforces x402 nanopayment.
+ * Supports two modes:
+ *   - 'paywall' (default): one-time payment per request
+ *   - 'subscription': recurring subscription verification
  *
- * Compatible with Express. For Hono, the pattern is identical — just adapt
- * req/res references to the Hono context object.
+ * Chain: Arc Network (5042002), USDC (6 decimals)
  */
 
 const pricing = require('./pricing');
 
-/** Try to load the Circle x402 client; fall back to a mock for dev/CI. */
+/** Try to load the Circle x402 client; fall back to mock for dev/CI. */
 let x402Client;
 try {
   x402Client = require('@circle-fin/x402-batching');
@@ -20,11 +20,10 @@ try {
   x402Client = mockX402Client();
 }
 
-/** Minimal mock for local development / CI when the real package isn't available. */
+/** Minimal mock for local development / CI */
 function mockX402Client() {
   return {
     verifyPaymentProof(proof) {
-      // Accept any proof starting with "x402-mock-" for local testing
       if (proof && proof.startsWith('x402-mock-')) {
         return { valid: true, amount: proof.split('-')[2] || 'unknown' };
       }
@@ -35,7 +34,7 @@ function mockX402Client() {
         network: chainId,
         token,
         amount: price,
-        payTo: '0xMockPaywallAddress0123456789abcdef',
+        payTo: '0xArcSubPaywallAddress000000000000000',
         endpoint,
         paymentHeader: 'X-Payment-Proof',
       };
@@ -45,56 +44,71 @@ function mockX402Client() {
 
 /**
  * Main middleware factory.
- *
- * @param {object} [opts] Optional overrides.
- * @param {object} [opts.pricing] Custom pricing config (falls back to default).
- * @returns {function} Express middleware (req, res, next).
+ * @param {object} [opts]
+ * @param {string} [opts.mode] — 'paywall' or 'subscription'
+ * @param {object} [opts.pricing] — custom pricing config
+ * @returns {function} Express middleware
  */
 function x402Paywall(opts = {}) {
+  const mode = opts.mode || 'paywall';
   const prices = opts.pricing || pricing;
 
   return function x402Middleware(req, res, next) {
-    // Determine price for the requested endpoint
     const endpoint = req.path;
-    const price =
-      prices.endpoints?.[endpoint] ?? prices.default ?? 1;
-    const token = prices.token || 'USDC';
-    const chainId = prices.chainId || 8453;
+    const method = req.method;
 
-    // Extract payment proof from the standard x402 header
+    // Determine price
+    let price;
+    if (mode === 'subscription') {
+      // For subscription endpoints, use tier-based pricing
+      const planId = req.body?.planId;
+      price = prices.subscription?.[planId] ?? prices.subscription?.default ?? 5;
+    } else {
+      // Pay-per-request pricing
+      price = prices.endpoints?.[endpoint] ?? prices.default ?? 1;
+    }
+
+    const token = prices.token || 'USDC';
+    const chainId = prices.chainId || 5042002; // Arc Network by default
+
+    // Extract payment proof
     const paymentProof =
       req.headers['x-payment-proof'] ||
       req.headers['x-402-payment'] ||
       '';
 
-    // Verify the payment proof
+    // Verify
     const verification = x402Client.verifyPaymentProof(paymentProof);
 
     if (verification.valid) {
-      // Payment verified — attach proof details and continue
-      req.x402 = { paid: true, amount: verification.amount, proof: paymentProof };
+      req.x402 = {
+        paid: true,
+        amount: verification.amount,
+        proof: paymentProof,
+        mode,
+      };
       return next();
     }
 
-    // No valid payment — return 402 with payment challenge
-    const challenge = x402Client.createPaymentChallenge(
-      endpoint,
-      price,
-      token,
-      chainId
-    );
+    // 402 Payment Required
+    const challenge = x402Client.createPaymentChallenge(endpoint, price, token, chainId);
 
     res.status(402).json({
       error: 'Payment Required',
-      message: 'This endpoint requires an x402 nanopayment in USDC.',
+      message: mode === 'subscription'
+        ? 'This endpoint requires an x402 subscription payment in USDC on Arc.'
+        : 'This endpoint requires an x402 nanopayment in USDC on Arc.',
       payment: {
         network: challenge.network,
+        networkName: 'Arc Testnet',
         token: challenge.token,
         amount: challenge.amount,
+        amountDisplay: `${(challenge.amount / 100).toFixed(2)} USDC`, // cents → USDC
         payTo: challenge.payTo,
         endpoint: challenge.endpoint,
         paymentHeader: challenge.paymentHeader,
         help: 'Include proof in the X-Payment-Proof header.',
+        mode,
       },
     });
   };

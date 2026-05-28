@@ -1,10 +1,52 @@
-# x402 Paywall Middleware
+# ArcSub v2 — x402 Subscription Manager
 
-> Turn any REST API into an **x402 paywalled endpoint** in 5 lines.
+**"Stripe Subscription, but on Arc with agent payments"**
 
-HTTP 402 Payment Required, reimagined as a real payment protocol. Agents and clients pay in USDC (via Circle nanopayments) for API access. This middleware handles the entire flow — challenge, verification, forwarding.
+ArcSub v2 is a subscription management system built on **Arc Network** (Chain 5042002) using the **x402 nanopayment protocol**. Merchants create subscription plans; users approve once and pay recurring automatically via x402.
 
-## Quick start
+## Features
+
+- **x402 Payment Integration** — All subscription actions verified via x402 nanopayments
+- **Subscription Plans** — Create, manage, and price recurring plans
+- **Recurring Payments** — Auto-process subscription renewals
+- **Merchant Dashboard** — Track subscribers, revenue, and plan performance
+- **User Management** — Subscribe, check status, cancel subscriptions
+- **Arc Native** — USDC gas, 6 decimals, chain ID 5042002
+
+## API Routes
+
+### Public
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/plans` | List all active subscription plans |
+| GET | `/api/plans/:id` | Get plan details |
+
+### User (partially paywalled)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/subscribe` | Subscribe to a plan (x402 paywalled) |
+| GET | `/api/subscription/:id` | Check subscription status |
+| GET | `/api/subscriptions` | List user's subscriptions |
+| POST | `/api/cancel` | Cancel a subscription |
+| POST | `/api/process-payment` | Process recurring payment (x402 paywalled) |
+
+### Merchant
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/merchant/plans` | Create a new plan |
+| GET | `/api/merchant/stats` | Get merchant dashboard stats |
+
+## Demo Plans (auto-seeded)
+
+| ID | Name | Price | Interval |
+|----|------|-------|----------|
+| 1 | Basic Data Feed | $0.05 | Daily |
+| 2 | Premium Analytics | $0.25 | Weekly |
+| 3 | Enterprise API | $1.00 | Monthly |
+
+*Prices in USDC (6 decimals on Arc)*
+
+## Quick Start
 
 ```bash
 npm install
@@ -12,91 +54,43 @@ cp .env.example .env
 npm start
 ```
 
-## Paywall your API in 5 lines
-
-```js
-const express = require('express');
-const x402Paywall = require('x402-paywall');
-const app = express();
-
-app.use('/api', x402Paywall());            // ← paywall activated
-app.get('/api/data', (req, res) => {       // ← protected route
-  res.json({ data: 'premium content' });   // ← only reached if paid
-});
-```
-
-That's it. Every request to `/api/*` gets challenged with a 402 response unless a valid `X-Payment-Proof` header is present.
-
-## How it works
-
-```
-Client                          x402 Paywall Server
-  │                                     │
-  │  GET /api/data                      │
-  │────────────────────────────────────▶│  No payment proof → 402
-  │  402 Payment Required               │
-  │  { amount: 5, payTo: 0x..., ... }  │
-  │◀────────────────────────────────────│
-  │                                     │
-  │  [Agent pays USDC, gets proof]      │
-  │                                     │
-  │  GET /api/data                      │
-  │  X-Payment-Proof: <proof>           │
-  │────────────────────────────────────▶│  Proof valid → 200
-  │  200 OK + premium data              │
-  │◀────────────────────────────────────│
-```
-
-## Testing with the built-in mock
-
-No blockchain needed for local development:
+## Testing
 
 ```bash
-# Without payment proof — returns 402
-curl -s http://localhost:3000/api/data | jq
+# List plans
+curl http://localhost:3000/api/plans
 
-# With mock proof — returns 200
-curl -s -H 'X-Payment-Proof: x402-mock-5' http://localhost:3000/api/data | jq
+# Subscribe (with mock proof)
+curl -X POST http://localhost:3000/api/subscribe \
+  -H 'Content-Type: application/json' \
+  -H 'X-Payment-Proof: x402-mock-5' \
+  -d '{"planId":1,"user":"0xTestUser123456789"}'
+
+# Check subscription
+curl 'http://localhost:3000/api/subscription/1?user=0xTestUser123456789'
+
+# Cancel
+curl -X POST http://localhost:3000/api/cancel \
+  -H 'Content-Type: application/json' \
+  -d '{"planId":1,"user":"0xTestUser123456789"}'
 ```
 
-## Pricing
+## Arc Network Config
 
-Edit `src/pricing.js` to set per-endpoint costs:
+| Config | Value |
+|--------|-------|
+| Chain ID | 5042002 |
+| RPC | https://rpc.testnet.arc.network |
+| Explorer | https://testnet.arcscan.app |
+| Gas Token | USDC (6 decimals) |
 
-```js
-module.exports = {
-  default: 1,              // 1¢ USDC fallback
-  endpoints: {
-    '/api/data': 5,        // 5¢ USDC
-    '/api/premium': 25,    // 25¢ USDC
-  },
-  token: 'USDC',
-  chainId: 8453,           // Base
-};
-```
+## Roadmap
 
-## With the real Circle x402 client
-
-Install `@circle-fin/x402-batching` and configure your environment:
-
-```
-CIRCLE_API_KEY=your-key
-CIRCLE_ENTITY_SECRET=your-secret
-```
-
-The middleware auto-detects the real client at startup and uses it for on-chain verification.
-
-## Project structure
-
-```
-src/
-├── index.js       # Express demo server
-├── middleware.js   # Core paywall logic (check → 402 or forward)
-└── pricing.js     # Endpoint pricing config
-.env.example
-package.json
-README.md
-```
+- [ ] On-chain ArcSub contract integration (Foundry/Solidity)
+- [ ] Frontend merchant dashboard (Next.js)
+- [ ] User wallet connect (wagmi/ethers)
+- [ ] x402 protocol live verification
+- [ ] Recurring payment scheduler/cron
 
 ## License
 

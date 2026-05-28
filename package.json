@@ -1,7 +1,7 @@
 {
-  "name": "x402-paywall",
-  "version": "1.0.0",
-  "description": "Express/Hono middleware that turns any REST API into an x402 paywalled endpoint",
+  "name": "arcsub-v2",
+  "version": "2.0.0",
+  "description": "ArcSub v2 — Stripe-like subscription manager with x402 nanopayments on Arc Network",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
@@ -10,18 +10,17 @@
   },
   "jest": {
     "testEnvironment": "node",
-    "testMatch": [
-      "**/__tests__/**/*.test.js"
-    ]
+    "testMatch": ["**/__tests__/**/*.test.js"]
   },
   "keywords": [
     "x402",
-    "paywall",
-    "middleware",
-    "express",
-    "circle",
+    "subscription",
+    "arc",
     "usdc",
-    "nanopayments"
+    "nanopayments",
+    "circle",
+    "paywall",
+    "stripe"
   ],
   "author": "duongthuhaky",
   "license": "MIT",
